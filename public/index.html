@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Licensing Admin</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-border: #233055;
+      --text: #dbe7ff;
+      --muted: #8ea4d2;
+      --accent: #61a4ff;
+      --accent-strong: #2663eb;
+      --danger: #ff6b81;
+      --success: #36d399;
+      --warning: #f6c177;
+      --chip: rgba(97, 164, 255, 0.12);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #08101f 0%, #101933 100%);
+      color: var(--text);
+    }
+    .page {
+      max-inline-size: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    h1, h2, h3 { margin: 0; }
+    p { color: var(--muted); }
+    .hero, .panel {
+      background: rgba(18, 26, 48, 0.92);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
+    }
+    .hero {
+      padding: 24px;
+      display: grid;
+      gap: 18px;
+      margin-block-end: 24px;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .hero-title {
+      display: grid;
+      gap: 6px;
+    }
+    .hero-title p { margin: 0; max-inline-size: 760px; }
+    .status-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      background: var(--chip);
+      color: var(--accent);
+    }
+    .status-pill.good { color: var(--success); background: rgba(54, 211, 153, 0.12); }
+    .status-pill.bad { color: var(--danger); background: rgba(255, 107, 129, 0.12); }
+    .token-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+      gap: 12px;
+      align-items: center;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .panel { padding: 20px; }
+    .panel.span-4 { grid-column: span 4; }
+    .panel.span-5 { grid-column: span 5; }
+    .panel.span-6 { grid-column: span 6; }
+    .panel.span-7 { grid-column: span 7; }
+    .panel.span-8 { grid-column: span 8; }
+    .panel.span-12 { grid-column: span 12; }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-block-end: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .metric {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-block-end: 8px;
+    }
+    .metric-value {
+      font-size: 26px;
+      font-weight: 700;
+    }
+    label {
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    input, select, textarea, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid rgba(142, 164, 210, 0.22);
+    }
+    input, select, textarea {
+      inline-size: 100%;
+      padding: 11px 12px;
+      background: rgba(4, 8, 18, 0.75);
+      color: var(--text);
+    }
+    textarea { min-block-size: 96px; resize: vertical; }
+    button {
+      padding: 11px 14px;
+      background: var(--accent-strong);
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.secondary {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+    }
+    button.danger {
+      background: rgba(255, 107, 129, 0.18);
+      color: #ffd8de;
+      border-color: rgba(255, 107, 129, 0.24);
+    }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+    .table-wrap {
+      overflow: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      min-inline-size: 760px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    th, td {
+      padding: 12px 14px;
+      border-block-end: 1px solid rgba(255,255,255,0.06);
+      text-align: start;
+      vertical-align: top;
+      font-size: 14px;
+    }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 9px;
+      background: rgba(255,255,255,0.06);
+      font-size: 12px;
+      color: var(--text);
+      gap: 6px;
+    }
+    .chip.active { background: rgba(54, 211, 153, 0.16); color: #b2f5de; }
+    .chip.revoked, .chip.expired { background: rgba(255, 107, 129, 0.16); color: #ffd4db; }
+    .chip.subscription, .chip.perpetual, .chip.trial { background: rgba(97, 164, 255, 0.12); color: #cfe0ff; }
+    .stack { display: grid; gap: 12px; }
+    .split { display: flex; gap: 10px; flex-wrap: wrap; }
+    .hint { font-size: 12px; color: var(--muted); }
+    .detail-card {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: rgba(4, 8, 18, 0.75);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 14px;
+      max-block-size: 420px;
+      overflow: auto;
+    }
+    .empty {
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed rgba(255,255,255,0.1);
+      border-radius: 12px;
+    }
+    .banner {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(54, 211, 153, 0.28);
+      background: rgba(54, 211, 153, 0.12);
+      color: #b9f6de;
+    }
+    .banner.visible { display: flex; }
+    .banner-message {
+      display: grid;
+      gap: 4px;
+    }
+    .banner strong { color: white; }
+    .product-row-highlight {
+      outline: 1px solid rgba(54, 211, 153, 0.45);
+      background: rgba(54, 211, 153, 0.08);
+    }
+    @media (max-inline-size: 1100px) {
+      .panel.span-4, .panel.span-5, .panel.span-6, .panel.span-7, .panel.span-8 { grid-column: span 12; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-inline-size: 780px) {
+      .token-row, .form-grid { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div class="hero-top">
+        <div class="hero-title">
+          <h1>Universal Licensing Admin</h1>
+          <p>Internal console for product policies, license issuance, device revocation, offline token generation, and audit inspection.</p>
+        </div>
+        <div class="status-bar">
+          <span class="status-pill" id="healthStatus">Disconnected</span>
+          <span class="status-pill" id="authStatus">Token not set</span>
+        </div>
+      </div>
+      <div class="token-row">
+        <label>
+          Admin bearer token
+          <input id="token" type="password" placeholder="dev-admin-token-change-me" autocomplete="off" />
+        </label>
+        <button id="saveToken">Save token</button>
+        <button class="secondary" id="refreshAll">Refresh data</button>
+        <button class="secondary" id="clearToken">Clear token</button>
+      </div>
+      <div id="productNotice" class="banner" aria-live="polite">
+        <div class="banner-message">
+          <strong id="productNoticeTitle">Product created</strong>
+          <span id="productNoticeBody"></span>
+        </div>
+        <button class="secondary" id="dismissProductNotice" type="button">Dismiss</button>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Products</div><div class="metric-value" id="metricProducts">0</div></div>
+        <div class="metric"><div class="metric-label">Licenses</div><div class="metric-value" id="metricLicenses">0</div></div>
+        <div class="metric"><div class="metric-label">Active devices</div><div class="metric-value" id="metricDevices">0</div></div>
+        <div class="metric"><div class="metric-label">Audit events</div><div class="metric-value" id="metricAudit">0</div></div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel span-4">
+        <div class="panel-header"><h2>Create product</h2></div>
+        <form id="productForm" class="stack">
+          <label>Product name<input name="name" placeholder="MyApp" required /></label>
+          <div class="form-grid">
+            <label>Max devices<input name="max_devices" type="number" min="1" value="2" /></label>
+            <label>Offline grace days<input name="offline_grace_days" type="number" min="1" value="7" /></label>
+            <label>Check-in interval hours<input name="check_in_interval_hours" type="number" min="1" value="24" /></label>
+            <label>Default features JSON<input name="features" value='{"pro":true}' /></label>
+          </div>
+          <button type="submit">Create product</button>
+        </form>
+      </section>
+
+      <section class="panel span-8">
+        <div class="panel-header">
+          <h2>Products</h2>
+          <div class="hint">Products expose policy defaults and hold the per-product offline signing keypair.</div>
+        </div>
+        <div class="table-wrap"><table id="productsTable"></table></div>
+      </section>
+
+      <section class="panel span-5">
+        <div class="panel-header"><h2>Issue license</h2></div>
+        <form id="licenseForm" class="stack">
+          <label>Product<select name="product_id" id="licenseProduct" required></select></label>
+          <div class="form-grid">
+            <label>Type
+              <select name="type">
+                <option value="subscription">subscription</option>
+                <option value="perpetual">perpetual</option>
+                <option value="trial">trial</option>
+              </select>
+            </label>
+            <label>Expires at<input name="expires_at" type="datetime-local" /></label>
+            <label>Max devices override<input name="max_devices" type="number" min="1" placeholder="inherit default" /></label>
+            <label>Customer<input name="customer" placeholder="Acme, Inc." /></label>
+          </div>
+          <label>License metadata JSON<textarea name="metadata">{"features":{"pro":true}}</textarea></label>
+          <button type="submit">Create license</button>
+        </form>
+      </section>
+
+      <section class="panel span-7">
+        <div class="panel-header">
+          <h2>Licenses</h2>
+          <div class="split">
+            <label>Filter product<select id="licenseFilterProduct"></select></label>
+            <label>Filter status<select id="licenseFilterStatus"><option value="">all</option><option value="active">active</option><option value="revoked">revoked</option></select></label>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="licensesTable"></table></div>
+      </section>
+
+      <section class="panel span-6">
+        <div class="panel-header">
+          <h2>License detail</h2>
+          <div class="hint">Select a license row for devices and admin actions.</div>
+        </div>
+        <div id="licenseDetail" class="empty">Select a license to inspect activations.</div>
+      </section>
+
+      <section class="panel span-6">
+        <div class="panel-header"><h2>Offline token</h2></div>
+        <form id="offlineForm" class="stack">
+          <label>License key<input name="license_key" placeholder="PRD_...-XXXXX-XXXXX" required /></label>
+          <div class="form-grid">
+            <label>Product<select name="product_id" id="offlineProduct" required></select></label>
+            <label>Device fingerprint<input name="device_fingerprint" placeholder="laptop-01" required /></label>
+            <label>Requested duration seconds<input name="requested_duration_seconds" type="number" min="60" value="86400" /></label>
+          </div>
+          <button type="submit">Generate token</button>
+        </form>
+        <pre id="offlineOutput">No token issued yet.</pre>
+      </section>
+
+      <section class="panel span-12">
+        <div class="panel-header">
+          <h2>Audit log</h2>
+          <button class="secondary" id="refreshAudit">Refresh audit</button>
+        </div>
+        <div class="table-wrap"><table id="auditTable"></table></div>
+      </section>
+
+      <section class="panel span-12">
+        <div class="panel-header"><h2>Response inspector</h2></div>
+        <pre id="responseOutput">Ready.</pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      products: [],
+      licenses: [],
+      audit: [],
+      selectedLicenseKey: null,
+      lastCreatedProductId: null,
+    };
+
+    const els = {
+      token: document.getElementById('token'),
+      healthStatus: document.getElementById('healthStatus'),
+      authStatus: document.getElementById('authStatus'),
+      metricProducts: document.getElementById('metricProducts'),
+      metricLicenses: document.getElementById('metricLicenses'),
+      metricDevices: document.getElementById('metricDevices'),
+      metricAudit: document.getElementById('metricAudit'),
+      responseOutput: document.getElementById('responseOutput'),
+      offlineOutput: document.getElementById('offlineOutput'),
+      productsTable: document.getElementById('productsTable'),
+      licensesTable: document.getElementById('licensesTable'),
+      auditTable: document.getElementById('auditTable'),
+      licenseDetail: document.getElementById('licenseDetail'),
+      licenseProduct: document.getElementById('licenseProduct'),
+      offlineProduct: document.getElementById('offlineProduct'),
+      licenseFilterProduct: document.getElementById('licenseFilterProduct'),
+      licenseFilterStatus: document.getElementById('licenseFilterStatus'),
+      productForm: document.getElementById('productForm'),
+      licenseForm: document.getElementById('licenseForm'),
+      offlineForm: document.getElementById('offlineForm'),
+      productNotice: document.getElementById('productNotice'),
+      productNoticeTitle: document.getElementById('productNoticeTitle'),
+      productNoticeBody: document.getElementById('productNoticeBody'),
+      dismissProductNotice: document.getElementById('dismissProductNotice'),
+    };
+
+    const tokenStorageKey = 'licensing_admin_token';
+
+    function authHeaders() {
+      const token = els.token.value.trim();
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    }
+
+    function setOutput(target, payload) {
+      target.textContent = typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
+    }
+
+    function parseJsonInput(value, fieldName) {
+      if (!value || !value.trim()) return {};
+      try {
+        return JSON.parse(value);
+      } catch (error) {
+        throw new Error(`Invalid JSON for ${fieldName}: ${error.message}`);
+      }
+    }
+
+    function updateAuthUi() {
+      const hasToken = Boolean(els.token.value.trim());
+      els.authStatus.textContent = hasToken ? 'Token loaded' : 'Token not set';
+      els.authStatus.className = `status-pill ${hasToken ? 'good' : 'bad'}`;
+    }
+
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function showProductNotice({ title, body }) {
+      els.productNoticeTitle.textContent = title;
+      els.productNoticeBody.textContent = body;
+      els.productNotice.classList.add('visible');
+    }
+
+    function hideProductNotice() {
+      els.productNotice.classList.remove('visible');
+      els.productNoticeBody.textContent = '';
+    }
+
+    function isoFromLocalDateTime(value) {
+      if (!value) return null;
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? null : date.toISOString();
+    }
+
+    async function api(path, { method = 'GET', body } = {}) {
+      const response = await fetch(path, {
+        method,
+        headers: {
+          ...authHeaders(),
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const text = await response.text();
+      let payload;
+      try {
+        payload = text ? JSON.parse(text) : {};
+      } catch {
+        payload = text;
+      }
+      if (!response.ok) {
+        throw new Error(typeof payload === 'string' ? payload : JSON.stringify(payload));
+      }
+      setOutput(els.responseOutput, { path, method, payload });
+      return payload;
+    }
+
+    function populateProductSelects() {
+      const productOptions = ['<option value="">Select product</option>']
+        .concat(state.products.map((product) => `<option value="${product.id}">${product.name} · ${product.id}</option>`))
+        .join('');
+      els.licenseProduct.innerHTML = productOptions;
+      els.offlineProduct.innerHTML = productOptions;
+      els.licenseFilterProduct.innerHTML = ['<option value="">all</option>']
+        .concat(state.products.map((product) => `<option value="${product.id}">${product.name}</option>`))
+        .join('');
+    }
+
+    function renderProducts() {
+      if (!state.products.length) {
+        els.productsTable.innerHTML = '<tr><td class="empty">No products yet.</td></tr>';
+        return;
+      }
+      els.productsTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Product ID</th>
+            <th>Policies</th>
+            <th>Licenses</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${state.products.map((product) => `
+            <tr class="${product.id === state.lastCreatedProductId ? 'product-row-highlight' : ''}">
+              <td>
+                <div class="stack">
+                  <strong>${escapeHtml(product.name)}</strong>
+                  <div class="split">
+                    <button class="secondary" data-action="copy-product-id" data-product-id="${product.id}">Copy ID</button>
+                    <button class="danger" data-action="delete-product" data-product-id="${product.id}" data-product-name="${escapeHtml(product.name)}">Delete</button>
+                  </div>
+                </div>
+              </td>
+              <td class="mono">${product.id}</td>
+              <td>
+                <div class="stack">
+                  <span class="chip">max_devices ${product.policy_defaults.max_devices}</span>
+                  <span class="chip">offline ${product.policy_defaults.offline_grace_days}d</span>
+                  <span class="chip">check-in ${product.policy_defaults.check_in_interval_hours}h</span>
+                </div>
+              </td>
+              <td>${product.license_count}</td>
+              <td>${new Date(product.created_at).toLocaleString()}</td>
+            </tr>
+          `).join('')}
+        </tbody>`;
+    }
+
+    function licenseRow(license) {
+      return `
+        <tr data-license-key="${license.license_key}">
+          <td><button class="secondary" data-action="select-license" data-license-key="${license.license_key}">Inspect</button></td>
+          <td><span class="chip ${license.status}">${license.status}</span></td>
+          <td><span class="chip ${license.type}">${license.type}</span></td>
+          <td class="mono">${license.license_key}</td>
+          <td class="mono">${license.product_id}</td>
+          <td>${license.active_devices}</td>
+          <td>${license.expires_at ? new Date(license.expires_at).toLocaleString() : '—'}</td>
+          <td>${new Date(license.created_at).toLocaleString()}</td>
+        </tr>`;
+    }
+
+    function renderLicenses() {
+      if (!state.licenses.length) {
+        els.licensesTable.innerHTML = '<tr><td class="empty">No licenses match the current filter.</td></tr>';
+        return;
+      }
+      els.licensesTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Status</th>
+            <th>Type</th>
+            <th>License key</th>
+            <th>Product</th>
+            <th>Active devices</th>
+            <th>Expires</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>${state.licenses.map(licenseRow).join('')}</tbody>`;
+    }
+
+    function renderAudit() {
+      if (!state.audit.length) {
+        els.auditTable.innerHTML = '<tr><td class="empty">No audit events yet.</td></tr>';
+        return;
+      }
+      els.auditTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Event</th>
+            <th>Product</th>
+            <th>License</th>
+            <th>Payload</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${state.audit.map((event) => `
+            <tr>
+              <td>${new Date(event.created_at).toLocaleString()}</td>
+              <td>${event.event_type}</td>
+              <td class="mono">${event.product_id || '—'}</td>
+              <td class="mono">${event.license_id || '—'}</td>
+              <td><pre>${JSON.stringify(event.payload, null, 2)}</pre></td>
+            </tr>
+          `).join('')}
+        </tbody>`;
+    }
+
+    function updateMetrics() {
+      els.metricProducts.textContent = String(state.products.length);
+      els.metricLicenses.textContent = String(state.licenses.length);
+      els.metricDevices.textContent = String(state.licenses.reduce((sum, license) => sum + (license.active_devices || 0), 0));
+      els.metricAudit.textContent = String(state.audit.length);
+    }
+
+    async function refreshHealth() {
+      try {
+        const health = await fetch('/healthz').then((response) => response.json());
+        els.healthStatus.textContent = health.ok ? 'API healthy' : 'API degraded';
+        els.healthStatus.className = `status-pill ${health.ok ? 'good' : 'bad'}`;
+      } catch (error) {
+        els.healthStatus.textContent = 'API unreachable';
+        els.healthStatus.className = 'status-pill bad';
+      }
+    }
+
+    async function refreshProducts() {
+      const { products } = await api('/v1/admin/products');
+      state.products = products;
+      populateProductSelects();
+      renderProducts();
+    }
+
+    async function refreshLicenses() {
+      const params = new URLSearchParams();
+      if (els.licenseFilterProduct.value) params.set('product_id', els.licenseFilterProduct.value);
+      if (els.licenseFilterStatus.value) params.set('status', els.licenseFilterStatus.value);
+      const path = `/v1/admin/licenses${params.toString() ? `?${params.toString()}` : ''}`;
+      const { licenses } = await api(path);
+      state.licenses = licenses;
+      renderLicenses();
+      updateMetrics();
+      if (state.selectedLicenseKey) {
+        const selectedStillVisible = state.licenses.some((license) => license.license_key === state.selectedLicenseKey);
+        if (selectedStillVisible) await loadLicenseDetail(state.selectedLicenseKey);
+      }
+    }
+
+    async function refreshAudit() {
+      const { events } = await api('/v1/admin/audit');
+      state.audit = events.slice(0, 50);
+      renderAudit();
+      updateMetrics();
+    }
+
+    async function refreshAll() {
+      updateAuthUi();
+      await refreshHealth();
+      if (!els.token.value.trim()) {
+        state.products = [];
+        state.licenses = [];
+        state.audit = [];
+        populateProductSelects();
+        renderProducts();
+        renderLicenses();
+        renderAudit();
+        updateMetrics();
+        return;
+      }
+      await Promise.all([refreshProducts(), refreshLicenses(), refreshAudit()]);
+    }
+
+    async function loadLicenseDetail(licenseKey) {
+      state.selectedLicenseKey = licenseKey;
+      const detail = await api(`/v1/admin/licenses/${encodeURIComponent(licenseKey)}`);
+      const activations = detail.activations || [];
+      els.licenseDetail.innerHTML = `
+        <div class="stack">
+          <div class="detail-card stack">
+            <div class="split">
+              <span class="chip ${detail.status}">${detail.status}</span>
+              <span class="chip ${detail.type}">${detail.type}</span>
+            </div>
+            <div><strong>License key</strong><div class="mono">${detail.license_key}</div></div>
+            <div><strong>Product</strong><div class="mono">${detail.product_id}</div></div>
+            <div><strong>Customer</strong><div>${detail.customer || '—'}</div></div>
+            <div><strong>Metadata</strong><pre>${JSON.stringify(detail.metadata || {}, null, 2)}</pre></div>
+            <div class="split">
+              <button data-action="revoke-license" data-license-key="${detail.license_key}" class="danger">Revoke license</button>
+              <button data-action="reset-activations" data-license-key="${detail.license_key}" class="secondary">Reset activations</button>
+            </div>
+          </div>
+          <div class="detail-card stack">
+            <h3>Devices</h3>
+            ${activations.length ? `
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Status</th>
+                      <th>Activation ID</th>
+                      <th>Fingerprint hash</th>
+                      <th>Last seen</th>
+                      <th>App version</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${activations.map((activation) => `
+                      <tr>
+                        <td><span class="chip ${activation.status}">${activation.status}</span></td>
+                        <td class="mono">${activation.id}</td>
+                        <td class="mono">${activation.device_fingerprint_hash}</td>
+                        <td>${activation.last_seen_at ? new Date(activation.last_seen_at).toLocaleString() : '—'}</td>
+                        <td>${activation.app_version_last || '—'}</td>
+                        <td>${activation.status === 'active' ? `<button class="danger" data-action="revoke-activation" data-activation-id="${activation.id}">Revoke</button>` : '—'}</td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>` : '<div class="empty">No device activations for this license.</div>'}
+          </div>
+        </div>`;
+      setOutput(els.responseOutput, detail);
+    }
+
+    async function createProduct(event) {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const payload = {
+        name: form.get('name'),
+        policy_defaults: {
+          max_devices: Number(form.get('max_devices') || 1),
+          offline_grace_days: Number(form.get('offline_grace_days') || 7),
+          check_in_interval_hours: Number(form.get('check_in_interval_hours') || 24),
+          features: parseJsonInput(String(form.get('features') || '{}'), 'product features'),
+        },
+      };
+      const response = await api('/v1/admin/products', { method: 'POST', body: payload });
+      state.lastCreatedProductId = response.id;
+      showProductNotice({
+        title: 'Product created',
+        body: `${response.name} is ready. Product ID ${response.id} has been copied to the products table and is highlighted below.`,
+      });
+      event.currentTarget.reset();
+      event.currentTarget.max_devices.value = 2;
+      event.currentTarget.offline_grace_days.value = 7;
+      event.currentTarget.check_in_interval_hours.value = 24;
+      event.currentTarget.features.value = '{"pro":true}';
+      await refreshAll();
+      setOutput(els.responseOutput, response);
+    }
+
+    async function createLicense(event) {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const payload = {
+        product_id: form.get('product_id'),
+        type: form.get('type'),
+        expires_at: isoFromLocalDateTime(String(form.get('expires_at') || '')),
+        metadata: parseJsonInput(String(form.get('metadata') || '{}'), 'license metadata'),
+        customer: String(form.get('customer') || '').trim() || null,
+      };
+      const maxDevices = String(form.get('max_devices') || '').trim();
+      if (maxDevices) payload.max_devices = Number(maxDevices);
+      const response = await api('/v1/admin/licenses', { method: 'POST', body: payload });
+      event.currentTarget.reset();
+      event.currentTarget.metadata.value = '{"features":{"pro":true}}';
+      await refreshAll();
+      await loadLicenseDetail(response.license_key);
+    }
+
+    async function issueOfflineToken(event) {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const payload = {
+        product_id: form.get('product_id'),
+        license_key: form.get('license_key'),
+        device_fingerprint: form.get('device_fingerprint'),
+        requested_duration_seconds: Number(form.get('requested_duration_seconds') || 86400),
+      };
+      const response = await api('/v1/offline-token', { method: 'POST', body: payload });
+      setOutput(els.offlineOutput, response);
+    }
+
+    async function onTableClick(event) {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      const { action, licenseKey, activationId, productId, productName } = button.dataset;
+      if (action === 'copy-product-id') {
+        await navigator.clipboard.writeText(productId);
+        showProductNotice({ title: 'Product ID copied', body: `${productId} is now in your clipboard.` });
+        return;
+      }
+      if (action === 'delete-product') {
+        const confirmed = window.confirm(`Delete product ${productName || productId}? This hard-deletes all linked licenses and activations.`);
+        if (!confirmed) return;
+        const response = await api(`/v1/admin/products/${encodeURIComponent(productId)}`, { method: 'DELETE' });
+        if (state.lastCreatedProductId === productId) state.lastCreatedProductId = null;
+        showProductNotice({
+          title: 'Product deleted',
+          body: `${productName || productId} deleted. Removed ${response.deleted_license_count} licenses and ${response.deleted_activation_count} activations.`,
+        });
+        if (state.selectedLicenseKey && state.licenses.some((license) => license.license_key === state.selectedLicenseKey && license.product_id === productId)) {
+          state.selectedLicenseKey = null;
+          els.licenseDetail.innerHTML = 'Select a license to inspect activations.';
+        }
+        await refreshAll();
+        return;
+      }
+      if (action === 'select-license') {
+        await loadLicenseDetail(licenseKey);
+        return;
+      }
+      if (action === 'revoke-license') {
+        await api(`/v1/admin/licenses/${encodeURIComponent(licenseKey)}/revoke`, { method: 'POST' });
+        await refreshAll();
+        await loadLicenseDetail(licenseKey);
+        return;
+      }
+      if (action === 'reset-activations') {
+        await api(`/v1/admin/licenses/${encodeURIComponent(licenseKey)}/reset-activations`, { method: 'POST' });
+        await refreshAll();
+        await loadLicenseDetail(licenseKey);
+        return;
+      }
+      if (action === 'revoke-activation') {
+        await api(`/v1/admin/activations/${encodeURIComponent(activationId)}/revoke`, { method: 'POST' });
+        await refreshAll();
+        if (state.selectedLicenseKey) await loadLicenseDetail(state.selectedLicenseKey);
+      }
+    }
+
+    function saveToken() {
+      localStorage.setItem(tokenStorageKey, els.token.value.trim());
+      updateAuthUi();
+    }
+
+    function clearToken() {
+      localStorage.removeItem(tokenStorageKey);
+      els.token.value = '';
+      updateAuthUi();
+      refreshAll().catch(reportError);
+    }
+
+    function reportError(error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setOutput(els.responseOutput, { error: message });
+    }
+
+    document.getElementById('saveToken').addEventListener('click', () => {
+      saveToken();
+      refreshAll().catch(reportError);
+    });
+    document.getElementById('clearToken').addEventListener('click', clearToken);
+    document.getElementById('refreshAll').addEventListener('click', () => refreshAll().catch(reportError));
+    document.getElementById('refreshAudit').addEventListener('click', () => refreshAudit().catch(reportError));
+    els.productForm.addEventListener('submit', (event) => createProduct(event).catch(reportError));
+    els.licenseForm.addEventListener('submit', (event) => createLicense(event).catch(reportError));
+    els.offlineForm.addEventListener('submit', (event) => issueOfflineToken(event).catch(reportError));
+    els.productsTable.addEventListener('click', (event) => onTableClick(event).catch(reportError));
+    els.licensesTable.addEventListener('click', (event) => onTableClick(event).catch(reportError));
+    els.licenseDetail.addEventListener('click', (event) => onTableClick(event).catch(reportError));
+    els.dismissProductNotice.addEventListener('click', hideProductNotice);
+    els.licenseFilterProduct.addEventListener('change', () => refreshLicenses().catch(reportError));
+    els.licenseFilterStatus.addEventListener('change', () => refreshLicenses().catch(reportError));
+    els.token.addEventListener('input', updateAuthUi);
+
+    els.token.value = localStorage.getItem(tokenStorageKey) || '';
+    updateAuthUi();
+    refreshAll().catch(reportError);
+  </script>
+</body>
+</html>
