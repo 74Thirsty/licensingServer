@@ -13,11 +13,13 @@ const __dirname = path.dirname(__filename);
 const root = path.join(__dirname, '..');
 
 const PORT = Number(process.env.PORT || 4000);
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'dev-admin-token-change-me';
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || (process.env.NODE_ENV === 'production' ? '' : 'dev-admin-token-change-me');
 const DEVICE_SALT = process.env.DEVICE_SALT || 'dev-device-salt-change-me';
 const RATE_WINDOW_MS = 60000;
 const RATE_LIMIT_IP = Number(process.env.RATE_LIMIT_IP || 60);
 const RATE_LIMIT_LICENSE = Number(process.env.RATE_LIMIT_LICENSE || 30);
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000, LOGIN_WINDOW_MS = 15 * 60 * 1000, LOGIN_MAX_ATTEMPTS = 5;
+const SESSION_COOKIE = 'licensing_admin_session', sessions = new Map(), loginAttempts = new Map();
 
 const state = loadState();
 const rateBuckets = new Map();
@@ -34,7 +36,29 @@ function nowIso() { return new Date().toISOString(); }
 function nowSec() { return Math.floor(Date.now() / 1000); }
 function hashDevice(raw) { return crypto.createHash('sha256').update(`${DEVICE_SALT}:${raw}`).digest('hex'); }
 function readBody(req) { return new Promise((resolve) => { let d=''; req.on('data',(c)=>d+=c); req.on('end',()=>{try{resolve(d?JSON.parse(d):{});}catch{resolve({});}}); }); }
-function authOk(req) { const a=req.headers.authorization||''; return a.startsWith('Bearer ') && a.slice(7)===ADMIN_TOKEN; }
+function getCookie(req, name) {
+  for (const item of (req.headers.cookie || '').split(';')) {
+    const i=item.indexOf('=');
+    if(i>=0 && item.slice(0,i).trim()===name) return decodeURIComponent(item.slice(i+1).trim());
+  }
+  return '';
+}
+function sessionOk(req) {
+  const token=getCookie(req,SESSION_COOKIE), session=token && sessions.get(token);
+  if(!session) return false;
+  if(session.expiresAt<=Date.now()){sessions.delete(token);return false;}
+  return true;
+}
+function tokenMatches(candidate) {
+  if(!ADMIN_TOKEN || typeof candidate!=='string') return false;
+  const a=Buffer.from(candidate), b=Buffer.from(ADMIN_TOKEN);
+  return a.length===b.length && crypto.timingSafeEqual(a,b);
+}
+function authOk(req) {
+  if(sessionOk(req)) return true;
+  const a=req.headers.authorization||'';
+  return a.startsWith('Bearer ') && tokenMatches(a.slice(7));
+}
 function listActivationsForLicense(licenseId) { return Object.values(state.activations).filter((activation) => activation.license_id === licenseId); }
 function activeActivationCount(licenseId) { return listActivationsForLicense(licenseId).filter((activation) => activation.status === 'active').length; }
 function licenseSummary(license) {
@@ -156,10 +180,36 @@ function serializeLicense(license) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
+  if(req.method==='GET' && url.pathname==='/'){res.writeHead(302,{location:'/login','cache-control':'no-store'});return res.end();}
+  if(req.method==='GET' && url.pathname==='/login'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(fs.readFileSync(path.join(root,'public','login.html')));}
+  if(req.method==='POST' && url.pathname==='/auth/login'){
+    if(!ADMIN_TOKEN)return json(res,503,{error:'admin_auth_not_configured'});
+    const body=await readBody(req),ip=req.socket.remoteAddress||'unknown',now=Date.now(),prior=loginAttempts.get(ip);
+    if(prior && now-prior.startedAt<LOGIN_WINDOW_MS && prior.count>=LOGIN_MAX_ATTEMPTS)return json(res,429,{error:'too_many_login_attempts'});
+    if(!tokenMatches(body.password)){
+      const entry=prior && now-prior.startedAt<LOGIN_WINDOW_MS?prior:{startedAt:now,count:0};entry.count++;loginAttempts.set(ip,entry);
+      return json(res,401,{error:'invalid_credentials'});
+    }
+    loginAttempts.delete(ip);
+    const sessionToken=crypto.randomBytes(32).toString('base64url');
+    for(const [key,value] of sessions)if(value.expiresAt<=now)sessions.delete(key);
+    sessions.set(sessionToken,{expiresAt:now+SESSION_TTL_MS});
+    res.writeHead(200,{'content-type':'application/json','cache-control':'no-store','set-cookie':`${SESSION_COOKIE}=${encodeURIComponent(sessionToken)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${Math.floor(SESSION_TTL_MS/1000)}`});
+    return res.end(JSON.stringify({ok:true}));
+  }
+  if(req.method==='POST' && url.pathname==='/auth/logout'){
+    const token=getCookie(req,SESSION_COOKIE);if(token)sessions.delete(token);
+    res.writeHead(200,{'content-type':'application/json','cache-control':'no-store','set-cookie':`${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`});
+    return res.end(JSON.stringify({ok:true}));
+  }
   if (req.method === 'GET' && url.pathname === '/healthz') return json(res, 200, { ok: true });
   if (req.method === 'GET' && url.pathname === '/openapi.json') return serveStatic(res, path.join(root, 'docs', 'openapi.json'), 'application/json');
   if (req.method === 'GET' && url.pathname === '/docs/README.md') return serveStatic(res, path.join(root, 'docs', 'README.md'), 'text/markdown');
-  if (req.method === 'GET' && url.pathname === '/admin') return serveStatic(res, path.join(root, 'public', 'index.html'), 'text/html');
+  if(req.method==='GET' && url.pathname==='/admin'){
+    if(!sessionOk(req)){res.writeHead(302,{location:'/login','cache-control':'no-store'});return res.end();}
+    res.setHeader('cache-control','no-store');
+    return serveStatic(res,path.join(root,'public','index.html'),'text/html');
+  }
 
   if (req.method === 'POST' && ['/v1/validate','/v1/activate','/v1/deactivate','/v1/offline-token'].includes(url.pathname)) {
     const body = await readBody(req);
