@@ -265,13 +265,9 @@
         </div>
       </div>
       <div class="token-row">
-        <label>
-          Admin bearer token
-          <input id="token" type="password" placeholder="dev-admin-token-change-me" autocomplete="off" />
-        </label>
-        <button id="saveToken">Save token</button>
+        <span class="status-pill good" id="authStatus">Authenticated session</span>
         <button class="secondary" id="refreshAll">Refresh data</button>
-        <button class="secondary" id="clearToken">Clear token</button>
+        <button class="secondary" id="logout">Log out</button>
       </div>
       <div id="productNotice" class="banner" aria-live="polite">
         <div class="banner-message">
@@ -390,7 +386,6 @@
     };
 
     const els = {
-      token: document.getElementById('token'),
       healthStatus: document.getElementById('healthStatus'),
       authStatus: document.getElementById('authStatus'),
       metricProducts: document.getElementById('metricProducts'),
@@ -416,12 +411,7 @@
       dismissProductNotice: document.getElementById('dismissProductNotice'),
     };
 
-    const tokenStorageKey = 'licensing_admin_token';
-
-    function authHeaders() {
-      const token = els.token.value.trim();
-      return token ? { Authorization: `Bearer ${token}` } : {};
-    }
+    function authHeaders() { return {}; }
 
     function setOutput(target, payload) {
       target.textContent = typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
@@ -437,9 +427,8 @@
     }
 
     function updateAuthUi() {
-      const hasToken = Boolean(els.token.value.trim());
-      els.authStatus.textContent = hasToken ? 'Token loaded' : 'Token not set';
-      els.authStatus.className = `status-pill ${hasToken ? 'good' : 'bad'}`;
+      els.authStatus.textContent = 'Authenticated session';
+      els.authStatus.className = 'status-pill good';
     }
 
 
@@ -658,17 +647,6 @@
     async function refreshAll() {
       updateAuthUi();
       await refreshHealth();
-      if (!els.token.value.trim()) {
-        state.products = [];
-        state.licenses = [];
-        state.audit = [];
-        populateProductSelects();
-        renderProducts();
-        renderLicenses();
-        renderAudit();
-        updateMetrics();
-        return;
-      }
       await Promise.all([refreshProducts(), refreshLicenses(), refreshAudit()]);
     }
 
@@ -832,28 +810,15 @@
       }
     }
 
-    function saveToken() {
-      localStorage.setItem(tokenStorageKey, els.token.value.trim());
-      updateAuthUi();
-    }
-
-    function clearToken() {
-      localStorage.removeItem(tokenStorageKey);
-      els.token.value = '';
-      updateAuthUi();
-      refreshAll().catch(reportError);
-    }
-
     function reportError(error) {
       const message = error instanceof Error ? error.message : String(error);
       setOutput(els.responseOutput, { error: message });
     }
 
-    document.getElementById('saveToken').addEventListener('click', () => {
-      saveToken();
-      refreshAll().catch(reportError);
+    document.getElementById('logout').addEventListener('click', async () => {
+      try { await fetch('/auth/logout', { method: 'POST' }); }
+      finally { window.location.replace('/login'); }
     });
-    document.getElementById('clearToken').addEventListener('click', clearToken);
     document.getElementById('refreshAll').addEventListener('click', () => refreshAll().catch(reportError));
     document.getElementById('refreshAudit').addEventListener('click', () => refreshAudit().catch(reportError));
     els.productForm.addEventListener('submit', (event) => createProduct(event).catch(reportError));
@@ -865,9 +830,6 @@
     els.dismissProductNotice.addEventListener('click', hideProductNotice);
     els.licenseFilterProduct.addEventListener('change', () => refreshLicenses().catch(reportError));
     els.licenseFilterStatus.addEventListener('change', () => refreshLicenses().catch(reportError));
-    els.token.addEventListener('input', updateAuthUi);
-
-    els.token.value = localStorage.getItem(tokenStorageKey) || '';
     updateAuthUi();
     refreshAll().catch(reportError);
   </script>
