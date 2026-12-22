@@ -32,8 +32,25 @@ test('licensing flow', async (t) => {
 
   const adminHeaders = { authorization: 'Bearer test-admin', 'content-type': 'application/json' };
 
-  const adminUi = await fetch(`${BASE}/admin`).then((r) => r.text());
-  assert.match(adminUi, /Universal Licensing Admin/);
+  const rootResponse = await fetch(BASE, { redirect: 'manual' });
+  assert.equal(rootResponse.status, 302);
+  assert.equal(rootResponse.headers.get('location'), '/login');
+  const loginPage = await fetch(`${BASE}/login`).then((r) => r.text());
+  assert.match(loginPage, /Administrator password/);
+  const blockedAdmin = await fetch(`${BASE}/admin`, { redirect: 'manual' });
+  assert.equal(blockedAdmin.status, 302);
+  assert.equal(blockedAdmin.headers.get('location'), '/login');
+  const badLogin = await fetch(`${BASE}/auth/login`, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:'wrong'})});
+  assert.equal(badLogin.status,401);
+  const login = await fetch(`${BASE}/auth/login`, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:'test-admin'})});
+  assert.equal(login.status,200);
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  assert.match(login.headers.get('set-cookie'),/HttpOnly/);
+  assert.match(login.headers.get('set-cookie'),/Secure/);
+  const adminUi = await fetch(`${BASE}/admin`,{headers:{cookie}}).then(r=>r.text());
+  assert.match(adminUi,/Universal Licensing Admin/);
+  const sessionProducts = await fetch(`${BASE}/v1/admin/products`,{headers:{cookie}});
+  assert.equal(sessionProducts.status,200);
 
   const p = await fetch(`${BASE}/v1/admin/products`, {
     method: 'POST',
@@ -117,4 +134,8 @@ test('licensing flow', async (t) => {
   }).then((r) => r.json());
   assert.ok(audit.events.some((event) => event.event_type === 'activation_revoked'));
   assert.ok(audit.events.some((event) => event.event_type === 'product_deleted'));
+  const logout=await fetch(`${BASE}/auth/logout`,{method:'POST',headers:{cookie}});
+  assert.equal(logout.status,200);
+  const blockedAfterLogout=await fetch(`${BASE}/admin`,{headers:{cookie},redirect:'manual'});
+  assert.equal(blockedAfterLogout.status,302);
 });
