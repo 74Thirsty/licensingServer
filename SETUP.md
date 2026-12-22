@@ -84,3 +84,33 @@ curl -X POST http://localhost:4000/v1/validate -H 'content-type: application/jso
 - Move persisted state to Postgres and centralized rate-limit counters/lockouts to Redis.
 - Rotate per-product Ed25519 keys with public-key overlap during migration windows.
 - Export and archive `/v1/admin/export/audit.csv` regularly.
+
+## Run persistently with systemd (Linux VPS)
+
+The repository includes `deploy/licensing-server.service` for the deployment path `/opt/licensing-server`. systemd keeps the Node process running after the SSH session closes and starts it automatically at boot.
+
+This service uses the existing `.env` loaded by `src/env.js` from the working directory. It does not generate or modify `.env`, tokens, signing keys, or `data.json`. Do not run `scripts/setup.sh` as part of this procedure.
+
+Before installation, confirm that the deployment path contains `src/server.js`, `node_modules`, and the existing `.env`; confirm Node is available at `/usr/bin/node` or another directory in the service PATH; and check whether port 4000 is already occupied. If the server is already running, do not start a second instance.
+
+On the VPS, from the deployed repository directory:
+
+```bash
+cd /opt/licensing-server
+test -f src/server.js && test -f .env && test -d node_modules
+command -v node
+ss -ltnp 'sport = :4000'
+```
+
+If `/etc/systemd/system/licensing-server.service` already exists, inspect and preserve it rather than overwriting it. If it does not exist and port 4000 is not already occupied, install and start the unit:
+
+```bash
+install -m 0644 deploy/licensing-server.service /etc/systemd/system/licensing-server.service
+systemctl daemon-reload
+systemctl enable --now licensing-server
+systemctl is-active licensing-server
+systemctl is-enabled licensing-server
+curl -fsS http://127.0.0.1:4000/healthz
+```
+
+The final health check should return `{"ok":true}`. These commands do not reboot the VPS. If Node is not found in the service PATH, update only the unit's `ExecStart` to the actual absolute Node executable path before enabling the service.
