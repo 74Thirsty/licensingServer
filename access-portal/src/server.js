@@ -224,6 +224,10 @@ function proxyToProduct(req, res, product, subpath, search) {
     : remote;
   headers['x-forwarded-proto'] = isSecure(req) ? 'https' : 'http';
   headers['x-forwarded-host'] = req.headers.host || '';
+  if (product.proxyAuthorizationEnv) {
+    const proxyToken = String(process.env[product.proxyAuthorizationEnv] || '').trim();
+    if (proxyToken) headers.authorization = `Bearer ${proxyToken}`;
+  }
 
   const client = target.protocol === 'https:' ? https : http;
   const upstream = client.request(

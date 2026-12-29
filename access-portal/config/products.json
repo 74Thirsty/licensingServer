@@ -13,8 +13,33 @@
       "proxy": true,
       "subpathProxy": true,
       "entryPath": "/admin",
+      "proxyAuthorizationEnv": "PORTAL_LICENSING_ADMIN_TOKEN",
       "existingAuth": "Existing bearer ADMIN_TOKEN on /v1/admin/* and /admin remains enforced. The portal forwards the admin bearer token and does not replace it.",
       "publicInformation": "Customer activation, validation, deactivation, and offline-token APIs remain public machine endpoints at /v1/*."
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes",
+      "description": "Stratagem Hermes application.",
+      "access": "internal",
+      "status": "coming-soon",
+      "destination": null,
+      "publicUrl": null,
+      "proxy": false,
+      "existingAuth": "Existing deployment destination and authentication remain to be supplied by the owner.",
+      "publicInformation": "Coming soon."
+    },
+    {
+      "id": "paperclip",
+      "name": "Paperclip",
+      "description": "Stratagem Paperclip application.",
+      "access": "internal",
+      "status": "coming-soon",
+      "destination": null,
+      "publicUrl": null,
+      "proxy": false,
+      "existingAuth": "Existing deployment destination and authentication remain to be supplied by the owner.",
+      "publicInformation": "Coming soon."
     },
     {
       "id": "spiderfoot",
