@@ -23,7 +23,7 @@
       "description": "Stratagem Hermes application.",
       "access": "internal",
       "status": "operational",
-      "destination": null,
+      "destination": "https://bedrock.stratagemfinance.tech",
       "publicUrl": null,
       "proxy": false,
       "existingAuth": "Existing deployment destination and authentication remain to be supplied by the owner.",
