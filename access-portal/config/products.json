@@ -9,6 +9,7 @@
       "status": "operational",
       "destination": "http://127.0.0.1:4000",
       "destinationEnv": "PORTAL_URL_LICENSING_SERVER",
+      "proxyAuthorizationEnv": "PORTAL_LICENSING_ADMIN_TOKEN",
       "publicUrl": null,
       "proxy": true,
       "subpathProxy": true,
