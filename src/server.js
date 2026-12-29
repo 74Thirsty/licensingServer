@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { loadEnvFile } from './env.js';
-import { loadState, saveState } from './store.js';
+import { dataFilePath, loadState, prepareStore, saveState } from './store.js';
 
 loadEnvFile();
 
@@ -18,6 +18,13 @@ const DEVICE_SALT = process.env.DEVICE_SALT || 'dev-device-salt-change-me';
 const RATE_WINDOW_MS = 60000;
 const RATE_LIMIT_IP = Number(process.env.RATE_LIMIT_IP || 60);
 const RATE_LIMIT_LICENSE = Number(process.env.RATE_LIMIT_LICENSE || 30);
+
+try {
+  prepareStore();
+} catch (error) {
+  console.error(`Cannot persist licensing state at ${dataFilePath()}: ${error.message}`);
+  process.exit(1);
+}
 
 const state = loadState();
 const rateBuckets = new Map();
@@ -154,7 +161,7 @@ function serializeLicense(license) {
   };
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   if (req.method === 'GET' && url.pathname === '/healthz') return json(res, 200, { ok: true });
   if (req.method === 'GET' && url.pathname === '/openapi.json') return serveStatic(res, path.join(root, 'docs', 'openapi.json'), 'application/json');
@@ -365,8 +372,20 @@ const server = http.createServer(async (req, res) => {
   }
 
   return json(res, 404, { error: 'not_found' });
+}
+
+const server = http.createServer((req, res) => {
+  handleRequest(req, res).catch((error) => {
+    console.error(error);
+    if (res.headersSent) {
+      res.end();
+      return;
+    }
+    json(res, 500, { error: 'internal_error' });
+  });
 });
 
 server.listen(PORT, () => {
   console.log(`Licensing API listening on http://localhost:${PORT}`);
+  console.log(`Persisting state to ${dataFilePath()}`);
 });

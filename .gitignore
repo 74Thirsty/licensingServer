@@ -4,3 +4,8 @@
 !.dev.vars.example
 .env*
 !.env.example
+
+# dependencies and local secrets
+node_modules/
+token
+test-data*.json

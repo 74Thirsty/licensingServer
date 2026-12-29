@@ -42,6 +42,9 @@ test('licensing flow', async (t) => {
   }).then((r) => r.json());
   assert.ok(p.id.startsWith('prd_'));
 
+  const saved = JSON.parse(fs.readFileSync('test-data.json', 'utf8'));
+  assert.equal(saved.products[p.id].name, 'AppA');
+
   const productList = await fetch(`${BASE}/v1/admin/products`, {
     headers: { authorization: 'Bearer test-admin' },
   }).then((r) => r.json());
@@ -117,4 +120,49 @@ test('licensing flow', async (t) => {
   }).then((r) => r.json());
   assert.ok(audit.events.some((event) => event.event_type === 'activation_revoked'));
   assert.ok(audit.events.some((event) => event.event_type === 'product_deleted'));
+});
+
+test('saved products survive a restart', async (t) => {
+  const file = 'test-data-restart.json';
+  const base = 'http://127.0.0.1:4101';
+  fs.rmSync(file, { force: true });
+  const env = { ...process.env, PORT: '4101', ADMIN_TOKEN: 'test-admin', DEVICE_SALT: 'test-salt', DATA_FILE: file };
+
+  async function start() {
+    const child = spawn('node', ['src/server.js'], { env, stdio: 'ignore' });
+    for (let i = 0; i < 40; i += 1) {
+      try {
+        const res = await fetch(`${base}/healthz`);
+        if (res.ok) return child;
+      } catch { /* not up yet */ }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    child.kill('SIGTERM');
+    throw new Error('server_not_ready');
+  }
+
+  let proc;
+  t.after(() => {
+    proc?.kill('SIGTERM');
+    fs.rmSync(file, { force: true });
+  });
+  proc = await start();
+
+  const created = await fetch(`${base}/v1/admin/products`, {
+    method: 'POST',
+    headers: { authorization: 'Bearer test-admin', 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Persisted' }),
+  }).then((r) => r.json());
+  assert.ok(created.id);
+
+  proc.kill('SIGTERM');
+  await new Promise((resolve) => proc.once('exit', resolve));
+
+  proc = await start();
+  const listed = await fetch(`${base}/v1/admin/products`, {
+    headers: { authorization: 'Bearer test-admin' },
+  }).then((r) => r.json());
+  assert.equal(listed.products.length, 1);
+  assert.equal(listed.products[0].id, created.id);
+  assert.equal(listed.products[0].name, 'Persisted');
 });
