@@ -28,7 +28,9 @@ These rules are mandatory for every agent working in this repository or the
 
 ## Credentials and authentication
 
-- Never print, disclose, rotate, duplicate, or invent credentials.
+- Never print, disclose, rotate, or invent credentials. The only permitted
+  credential copy is the existing licensing token into the explicitly
+  authorized portal environment variable below.
 - Preserve the existing licensing `ADMIN_TOKEN` unchanged.
 - The access portal must forward the existing licensing bearer token through
   its configured environment variable for the Licensing Server product. Do
