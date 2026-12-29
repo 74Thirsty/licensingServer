@@ -1,0 +1,8 @@
+node_modules/
+data/
+.env
+*.log
+
+# private keys / local runtime files
+certs/*.key
+token

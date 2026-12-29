@@ -1,0 +1,19 @@
+{
+  "name": "stratagem-access-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Centralized token-based authentication portal and product dashboard for Stratagem products.",
+  "scripts": {
+    "start": "node src/server.js",
+    "setup": "bash scripts/initial-setup.sh",
+    "test": "node --test",
+    "token:issue": "node scripts/issue-token.js",
+    "token:list": "node scripts/list-tokens.js",
+    "token:revoke": "node scripts/revoke-token.js",
+    "token:rotate": "node scripts/rotate-token.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

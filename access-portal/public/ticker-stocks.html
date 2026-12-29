@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Stocks Ticker</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>
+<style>
+body {
+	margin: 0;
+	overflow: hidden;
+	background: transparent;
+}
+canvas {
+	display: block;
+	background: transparent !important;
+}
+</style>
+</head>
+<body>
+<script>
+let stocks = [
+	{ symbol: "AAPL" }, { symbol: "MSFT" }, { symbol: "GOOGL" },
+	{ symbol: "AMZN" }, { symbol: "TSLA" }, { symbol: "BRK.B" },
+	{ symbol: "JNJ" }, { symbol: "V" }, { symbol: "WMT" },
+	{ symbol: "JPM" }, { symbol: "PG" }, { symbol: "UNH" },
+	{ symbol: "NVDA" }, { symbol: "HD" }, { symbol: "DIS" },
+	{ symbol: "MA" }, { symbol: "BAC" }, { symbol: "VZ" },
+	{ symbol: "ADBE" }, { symbol: "CMCSA" }, { symbol: "NFLX" },
+	{ symbol: "KO" }, { symbol: "PFE" }, { symbol: "PEP" },
+	{ symbol: "INTC" }
+];
+
+let positions = [];
+let speed = 1.2;
+let fontSize = 12;
+let tickerHeight = 24;
+let dotSpacing = 4;
+let dotSize = 1.2;
+let uncGray, dotGray;
+
+let lastUpdateTime = 0;
+let updateInterval = 0;
+
+function setup() {
+	createCanvas(windowWidth, tickerHeight);
+	textFont('monospace');
+	textSize(fontSize);
+	textAlign(LEFT, CENTER);
+	uncGray = color(19, 41, 75);            // UNC Dark Navy (fully opaque)
+	dotGray = color(19, 41, 75, 80);        // UNC Dark Navy (semi-transparent for dot effect)
+
+
+	let x = -width;
+	for (let i = 0; i < stocks.length; i++) {
+		let label = stocks[i].symbol;
+		positions[i] = x;
+		x -= textWidth(label) + 60;
+	}
+
+	updateInterval = random(2000, 3000);
+	lastUpdateTime = millis();
+	updatePrices(); // Initial fetch
+}
+
+function draw() {
+	clear();
+	drawDotMatrix();
+
+	if (millis() - lastUpdateTime > updateInterval) {
+		updatePrices();
+		lastUpdateTime = millis();
+		updateInterval = random(2000, 3000);
+	}
+
+	fill(uncGray);
+	for (let i = 0; i < stocks.length; i++) {
+		let label = formatStock(stocks[i]);
+		text(label, positions[i], tickerHeight / 2);
+		positions[i] += speed;
+
+		if (positions[i] > width + textWidth(label)) {
+			let minX = min(...positions);
+			positions[i] = minX - textWidth(label) - 60;
+		}
+	}
+}
+
+function drawDotMatrix() {
+	noStroke();
+	fill(dotGray);
+	for (let y = dotSpacing / 2; y < height; y += dotSpacing) {
+		for (let x = dotSpacing / 2; x < width; x += dotSpacing) {
+			ellipse(x, y, dotSize, dotSize); // Tiny dot
+		}
+	}
+}
+
+async function updatePrices() {
+	const apiKey = 'd0otpq9r01qr8ds08a5gd0otpq9r01qr8ds08a60'; // Replace with your Finnhub API key
+
+	for (let i = 0; i < stocks.length; i++) {
+		const symbol = stocks[i].symbol;
+		try {
+			const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${symbol}&token=${apiKey}`);
+			const data = await res.json();
+			if (data && data.c) {
+				stocks[i].price = data.c;
+			}
+		} catch (err) {
+			console.error(`Error fetching ${symbol}:`, err);
+		}
+		// Slight delay to avoid triggering Finnhub rate limits
+		await new Promise(r => setTimeout(r, 150));
+	}
+}
+
+function formatStock(stock) {
+	if (stock.price === undefined) return stock.symbol;
+	let p = stock.price > 1 ? stock.price.toFixed(2) : stock.price.toFixed(5);
+	return `${stock.symbol}: $${p}`;
+}
+
+function windowResized() {
+	resizeCanvas(windowWidth, tickerHeight);
+}
+</script>
+</body>
+</html>

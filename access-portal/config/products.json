@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "products": [
+    {
+      "id": "licensing-server",
+      "name": "Stratagem Licensing Server",
+      "description": "Licensing, activation, validation, offline tokens, and administrative console.",
+      "access": "admin",
+      "status": "operational",
+      "destination": "http://127.0.0.1:4000",
+      "destinationEnv": "PORTAL_URL_LICENSING_SERVER",
+      "publicUrl": null,
+      "proxy": true,
+      "subpathProxy": true,
+      "entryPath": "/admin",
+      "existingAuth": "Existing bearer ADMIN_TOKEN on /v1/admin/* and /admin remains enforced. The portal forwards the admin bearer token and does not replace it.",
+      "publicInformation": "Customer activation, validation, deactivation, and offline-token APIs remain public machine endpoints at /v1/*."
+    },
+    {
+      "id": "spiderfoot",
+      "name": "SpiderFoot",
+      "description": "Open-source intelligence and attack-surface scanning platform.",
+      "access": "admin",
+      "status": "operational",
+      "destination": "http://127.0.0.1:5001",
+      "destinationEnv": "PORTAL_URL_SPIDERFOOT",
+      "publicUrl": null,
+      "proxy": true,
+      "subpathProxy": true,
+      "existingAuth": "SpiderFoot has no built-in login. Access is controlled by the portal session and product grant; the container and its data are unchanged.",
+      "publicInformation": "Internal security scanning tool."
+    },
+    {
+      "id": "shopsaavy",
+      "name": "ShopSaavy",
+      "description": "Stratagem commerce product. Destination not yet identified in the workspace.",
+      "access": "customer",
+      "status": "unverified",
+      "destination": null,
+      "destinationEnv": "PORTAL_URL_SHOPSAAVY",
+      "publicUrl": null,
+      "proxy": true,
+      "existingAuth": "Existing product authentication is not known.",
+      "publicInformation": "Owner decision required: repository location, deployment URL, and existing auth."
+    },
+    {
+      "id": "tech-site",
+      "name": "Stratagem Site (tech-site)",
+      "description": "Public editorial site and internal control center for content and monetization operations.",
+      "access": "internal",
+      "status": "operational",
+      "destination": "http://127.0.0.1:3000/control",
+      "destinationEnv": "PORTAL_URL_TECHSITE_CONTROL",
+      "publicUrl": "/",
+      "proxy": false,
+      "existingAuth": "Existing nf_session cookie and /api/auth login remain enforced."
+    },
+    {
+      "id": "n8n",
+      "name": "n8n Automation",
+      "description": "Internal workflow automation service.",
+      "access": "admin",
+      "status": "operational",
+      "destination": "http://127.0.0.1:5678",
+      "destinationEnv": "PORTAL_URL_N8N",
+      "publicUrl": null,
+      "proxy": false,
+      "existingAuth": "Existing n8n account login remains enforced."
+    },
+    {
+      "id": "stratagem-trader",
+      "name": "Stratagem Trader",
+      "description": "Instruction-driven trading agent runtime.",
+      "access": "internal",
+      "status": "discovered",
+      "destination": null,
+      "destinationEnv": "PORTAL_URL_STRATAGEM_TRADER",
+      "publicUrl": null,
+      "proxy": false,
+      "existingAuth": "No web interface configured."
+    },
+    {
+      "id": "hpcc",
+      "name": "HPCC",
+      "description": "Hierarchical Progressive Context Compilation platform. Scaffolding stage.",
+      "access": "internal",
+      "status": "scaffolding",
+      "destination": null,
+      "destinationEnv": "PORTAL_URL_HPCC",
+      "publicUrl": null,
+      "proxy": false,
+      "existingAuth": "No authentication implementation found."
+    },
+    {
+      "id": "stratagem-swarm-bridge",
+      "name": "Stratagem Swarm Bridge",
+      "description": "Local-first single-agent communications desk.",
+      "access": "internal",
+      "status": "local-only",
+      "destination": null,
+      "destinationEnv": "PORTAL_URL_STRATAGEM_SWARM_BRIDGE",
+      "publicUrl": null,
+      "proxy": false,
+      "existingAuth": "Local desktop application; OS credential manager for external keys."
+    }
+  ]
+}
